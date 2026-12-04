@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ร้านจำหน่ายเครื่องแบบวิทยาลัยเทคนิคกันทรารมย์</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Tahoma,sans-serif;background:#f0f5fa;margin:0;color:#333}
+header{background:#123b68;color:#fff;text-align:center;padding:22px}
+nav{background:#092b4d;text-align:center;padding:12px;position:sticky;top:0;z-index:10}
+button{background:#123b68;color:#fff;border:0;padding:10px 15px;border-radius:5px;cursor:pointer;margin:4px}
+button:hover{background:#2674b9}
+.container{width:92%;max-width:1150px;margin:25px auto;background:#fff;padding:25px;border-radius:10px}
+.page{display:none}.page.active{display:block}.center{text-align:center}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px;margin-top:15px}
+.product{border:1px solid #ddd;border-radius:10px;padding:15px;text-align:center;display:flex;flex-direction:column;justify-content:space-between}
+.product img{width:100%;height:190px;object-fit:contain;background:#f5f5f5;border-radius:8px}
+.price{color:#c62828;font-size:20px;font-weight:bold;margin:12px 0}
+.upload-area{margin:10px 0;padding:10px;background:#edf5ff;border-radius:8px}
+.upload-area label{display:block;background:#198754;color:white;padding:8px;border-radius:5px;cursor:pointer;font-size:13px}
+.upload-area input[type="file"]{display:none}
+.url-btn{background:#0d6efd;width:100%;font-size:13px;margin-top:6px}
+.remove-image{background:#dc3545;width:100%;font-size:13px;margin-top:4px}
+.add-cart{width:100%}
+input,textarea{width:100%;padding:11px;margin:8px 0 15px;border:1px solid #ccc;border-radius:5px;font-family:Tahoma}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+th,td{border:1px solid #ddd;padding:12px;text-align:center}
+th{background:#123b68;color:white}
+.total{text-align:right;color:#c62828;font-size:23px}
+.delete{background:#dc3545}
+.edit-button{background:#e0a800;color:#222;width:100%;margin-bottom:6px}
+.receipt{max-width:850px;margin:auto;padding:25px;border:1px dashed #777}
+.receipt-logo{text-align:center;color:#123b68}
+.receipt img{width:65px;height:65px;object-fit:contain}
+.empty{text-align:center;padding:25px;color:#777}
+@media(max-width:600px){
+ .container{width:98%;padding:12px}
+ table{font-size:11px}th,td{padding:5px}
+ .receipt{padding:5px}
+}
+@media print{
+ body{background:#fff}
+ header,nav,.no-print{display:none!important}
+ .container{display:none!important}
+ #receiptPage{display:block!important;width:100%;margin:0;padding:0}
+ .receipt{border:none;max-width:100%}
+}
+</style>
+</head>
+<body>
+<header>
+ <h1>ร้านจำหน่ายเครื่องแบบนักเรียนนักศึกษา</h1>
+ <h3>วิทยาลัยเทคนิคกันทรารมย์</h3>
+</header>
+
+<nav>
+ <button onclick="showPage('homePage')">หน้าหลัก</button>
+ <button onclick="showPage('productPage')">สินค้า</button>
+ <button onclick="showPage('cartPage')">ตะกร้าสินค้า (<span id="cartCount">0</span>)</button>
+ <button onclick="showPage('receiptPage');loadLastReceipt()">ใบเสร็จล่าสุด</button>
+</nav>
+
+<main>
+<section class="container page active" id="homePage">
+ <h2 class="center">ยินดีต้อนรับเข้าสู่ร้านค้า</h2>
+ <p class="center">ร้านจำหน่ายเครื่องแบบนักเรียนนักศึกษา วิทยาลัยเทคนิคกันทรารมย์</p>
+ <div class="center"><button onclick="showPage('productPage')">เลือกซื้อสินค้า</button></div>
+</section>
+
+<section class="container page" id="productPage">
+ <h2>รายการสินค้า</h2>
+ <div class="products" id="products"></div>
+</section>
+
+<section class="container page" id="cartPage">
+ <h2>ตะกร้าสินค้า</h2>
+ <div style="overflow-x:auto">
+  <table>
+   <thead><tr><th>สินค้า</th><th>ราคา</th><th>จำนวน</th><th>รวม</th><th>ลบ</th></tr></thead>
+   <tbody id="cart"></tbody>
+  </table>
+ </div>
+ <h2 class="total" id="total">รวม 0 บาท</h2>
+ <hr>
+ <h2>ข้อมูลผู้สั่งซื้อ</h2>
+ <form id="orderForm">
+  <label for="customerName">ชื่อ-นามสกุล</label>
+  <input id="customerName" autocomplete="name" required>
+  <label for="customerPhone">เบอร์โทรศัพท์</label>
+  <input id="customerPhone" type="tel" inputmode="numeric" pattern="[0-9]{9,10}" placeholder="กรอกตัวเลข 9-10 หลัก" required>
+  <label for="customerAddress">ที่อยู่</label>
+  <textarea id="customerAddress" rows="3" required></textarea>
+  <button type="submit">ยืนยันการสั่งซื้อ</button>
+ </form>
+</section>
+
+<section class="container page" id="receiptPage">
+ <div class="receipt">
+  <div class="receipt-logo">
+   <h1>ใบเสร็จรับเงิน</h1>
+   <h2>วิทยาลัยเทคนิคกันทรารมย์</h2>
+   <p>ร้านจำหน่ายเครื่องแบบนักเรียนนักศึกษา</p>
+  </div>
+  <hr>
+  <p><b>เลขที่ใบเสร็จ:</b> <span id="rNumber">-</span></p>
+  <p><b>วันที่สั่งซื้อ:</b> <span id="rDate">-</span></p>
+  <hr>
+  <h3>ข้อมูลผู้สั่งซื้อ</h3>
+  <p>ชื่อ-นามสกุล: <span id="rName">-</span></p>
+  <p>เบอร์โทรศัพท์: <span id="rPhone">-</span></p>
+  <p>ที่อยู่: <span id="rAddress">-</span></p>
+  <h3>รายการสินค้า</h3>
+  <div style="overflow-x:auto">
+   <table>
+    <thead><tr><th>รูปภาพ</th><th>สินค้า</th><th>ราคา</th><th>จำนวน</th><th>รวม</th></tr></thead>
+    <tbody id="rItems"></tbody>
+   </table>
+  </div>
+  <h2 class="total" id="rTotal">ยอดรวม 0 บาท</h2>
+  <hr>
+  <div class="center"><p><b>ขอบคุณที่ใช้บริการ</b></p><p>วิทยาลัยเทคนิคกันทรารมย์</p></div>
+ </div>
+ <div class="center no-print">
+  <button onclick="window.print()">พิมพ์ใบเสร็จ</button>
+  <button onclick="showPage('productPage')">กลับไปซื้อสินค้า</button>
+ </div>
+</section>
+</main>
+
+<script>
+const defaultProducts = [
+ {id:"p01",name:"ชุดนักศึกษาหญิงระดับปวช",price:280,imageUrl:"https://i.ibb.co/5PkK2Pf/product1-jpg.jpg"},
+ {id:"p02",name:"ชุดนักศึกษาชายระดับปวช",price:280,imageUrl:"https://i.ibb.co/C31kzNNY/product2-jpg.jpg"},
+ {id:"p03",name:"ชุดนักศึกษาหญิงระดับปวส",price:280,imageUrl:"https://i.ibb.co/66BkpRc/product3-jpg.jpg"},
+ {id:"p04",name:"ชุดนักศึกษาชายระดับปวส",price:280,imageUrl:"https://i.ibb.co/Y4bpbH9f/product4-jpg.jpg"},
+ {id:"p05",name:"กระโปรงนักศึกษาสีดำ",price:250,imageUrl:"https://i.ibb.co/q3XLT2ny/product5-jpg.jpg"},
+ {id:"p06",name:"กระโปรงนักศึกษาสีกรม",price:250,imageUrl:"https://i.ibb.co/7NjsqCfK/product6-jpg.jpg"},
+ {id:"p07",name:"เสื้อช็อปน้ำตาล",price:450,imageUrl:"https://i.ibb.co/NnjGmf0k/product7-jpg.jpg"},
+ {id:"p08",name:"เสื้อช็อปน้ำเงิน",price:350,imageUrl:"https://i.ibb.co/8DgB2GcR/product8-jpg.jpg"},
+ {id:"p09",name:"เสื้อช็อปฟ้า",price:350,imageUrl:"https://i.ibb.co/rKH894gD/product9-jpg.jpg"},
+ {id:"p10",name:"กางเกงปวส",price:200,imageUrl:"https://i.ibb.co/Jwq1qG9k/product10-jpg.jpg"},
+ {id:"p11",name:"กางเกงปวช",price:200,imageUrl:"https://i.ibb.co/21rYCn8M/product11-jpg.jpg"},
+ {id:"p12",name:"ถุงเท้านักเรียน",price:50,imageUrl:"https://i.ibb.co/0y6rQ8ht/product12-jpg.jpg"},
+ {id:"p13",name:"เข็มขัด",price:80,imageUrl:"https://i.ibb.co/j94zFLsV/product13-jpg.jpg"},
+ {id:"p14",name:"เนกไทหญิง",price:100,imageUrl:"https://i.ibb.co/QzVxPN0/product14-jpg.jpg"},
+ {id:"p15",name:"เนกไทชาย",price:100,imageUrl:"https://i.ibb.co/BVgy6NcQ/product15-jpg.jpg"},
+ {id:"p16",name:"กระดุม",price:30,imageUrl:"https://i.ibb.co/RTQ0kL9Q/product16-jpg.jpg"},
+ {id:"p19",name:"เสื้อโปโล",price:300,imageUrl:"https://i.ibb.co/j9b47ZVp/product17-jpg.jpg"},
+ {id:"p20",name:"รองเท้าคัชชูชาย",price:250,imageUrl:"https://i.ibb.co/27Br0gh6/product18-jpg.jpg"},
+ {id:"p21",name:"รองเท้าคัชชูหญิง",price:250,imageUrl:"https://i.ibb.co/rRCYWJG8/product19-jpg.jpg"}
+];
+
+let products = loadProducts();
+let imageURLs = {};
+
+function isSafeImageSrc(url){
+ if(!url || typeof url !== "string") return false;
+ const trimmed = url.trim();
+ return trimmed.startsWith("https://") ||
+        trimmed.startsWith("http://") ||
+        trimmed.startsWith("images/") ||
+        trimmed.startsWith("./") ||
+        trimmed.startsWith("blob:");
+}
+
+function loadProducts(){
+ try{
+  const saved = JSON.parse(localStorage.getItem("shopProducts"));
+  if(Array.isArray(saved) && saved.length){
+   return saved.map(p => {
+    const def = defaultProducts.find(d => d.id === p.id);
+    return {
+     ...p,
+     imageUrl: (p.imageUrl && p.imageUrl.trim()) ? p.imageUrl : (def ? def.imageUrl : "")
+    };
+   });
+  }
+  return defaultProducts.map(p => ({...p}));
+ }catch(error){
+  return defaultProducts.map(p => ({...p}));
+ }
+}
+
+function saveProducts(){
+ localStorage.setItem("shopProducts", JSON.stringify(products));
+}
+
+function money(value){
+ return Number(value).toLocaleString("th-TH");
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g, ch => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[ch]);
+}
+
+function showPage(pageId){
+ document.querySelectorAll(".page").forEach(page => page.classList.remove("active"));
+ document.getElementById(pageId).classList.add("active");
+ if(pageId === "cartPage") showCart();
+ if(pageId === "productPage") showProducts();
+ if(pageId === "receiptPage") loadLastReceipt();
+}
+
+const dbPromise = new Promise((resolve, reject) => {
+ const request = indexedDB.open("KanthararomShopDB", 1);
+ request.onupgradeneeded = event => {
+  const db = event.target.result;
+  if(!db.objectStoreNames.contains("images")){
+   db.createObjectStore("images", {keyPath: "id"});
+  }
+ };
+ request.onsuccess = () => resolve(request.result);
+ request.onerror = () => reject(request.error);
+});
+
+async function saveImage(productId, file){
+ const db = await dbPromise;
+ return new Promise((resolve, reject) => {
+  const tx = db.transaction("images", "readwrite");
+  tx.objectStore("images").put({id: productId, blob: file});
+  tx.oncomplete = () => resolve();
+  tx.onerror = () => reject(tx.error);
+  tx.onabort = () => reject(tx.error);
+ });
+}
+
+async function getImage(productId){
+ const db = await dbPromise;
+ return new Promise((resolve, reject) => {
+  const tx = db.transaction("images", "readonly");
+  const request = tx.objectStore("images").get(productId);
+  request.onsuccess = () => resolve(request.result || null);
+  request.onerror = () => reject(request.error);
+ });
+}
+
+async function deleteImage(productId){
+ const db = await dbPromise;
+ return new Promise((resolve, reject) => {
+  const tx = db.transaction("images", "readwrite");
+  tx.objectStore("images").delete(productId);
+  tx.oncomplete = () => resolve();
+  tx.onerror = () => reject(tx.error);
+  tx.onabort = () => reject(tx.error);
+ });
+}
+
+const placeholder = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+ '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="180"><rect width="100%" height="100%" fill="#eeeeee"/><text x="50%" y="50%" font-size="18" text-anchor="middle" fill="#777">ไม่มีรูปภาพ</text></svg>'
+);
+
+async function resolveProductImage(product){
+ if(isSafeImageSrc(product.imageUrl)){
+  return product.imageUrl.trim();
+ }
+ try{
+  const saved = await getImage(product.id);
+  if(saved?.blob){
+   if(imageURLs[product.id]) URL.revokeObjectURL(imageURLs[product.id]);
+   imageURLs[product.id] = URL.createObjectURL(saved.blob);
+   return imageURLs[product.id];
+  }
+ }catch(error){
+  console.error("โหลดรูปภาพไม่สำเร็จ", error);
+ }
+ return placeholder;
+}
+
+async function showProducts(){
+ const holder = document.getElementById("products");
+ holder.innerHTML = "";
+ for(const product of products){
+  const card = document.createElement("article");
+  card.className = "product";
+  card.innerHTML = `
+   <div>
+    <h3>${escapeHTML(product.name)}</h3>
+    <img id="img-${product.id}" src="${placeholder}" alt="${escapeHTML(product.name)}">
+    <div class="upload-area">
+     <label for="file-${product.id}">📷 เลือกรูปในเครื่อง (เฉพาะเครื่องนี้)</label>
+     <input type="file" id="file-${product.id}" accept="image/*">
+     <button type="button" class="url-btn" data-url="${product.id}">🔗 ใส่ลิงก์รูปภาพ</button>
+     <button type="button" class="remove-image" data-remove="${product.id}">ลบรูปภาพ</button>
+    </div>
+   </div>
+   <div>
+    <div class="price">${money(product.price)} บาท</div>
+    <button type="button" class="edit-button" data-edit="${product.id}">แก้ไขชื่อ / ราคา</button>
+    <button type="button" class="add-cart" data-add="${product.id}">เพิ่มลงตะกร้า</button>
+   </div>
+  `;
+  holder.appendChild(card);
+
+  const imgEl = card.querySelector(`#img-${product.id}`);
+  imgEl.onerror = () => { imgEl.src = placeholder; };
+
+  card.querySelector(`#file-${product.id}`).addEventListener("change", event => uploadImage(event, product.id));
+  card.querySelector(`[data-url="${product.id}"]`).addEventListener("click", () => setImageUrl(product.id));
+  card.querySelector(`[data-remove="${product.id}"]`).addEventListener("click", () => removeImage(product.id));
+  card.querySelector(`[data-edit="${product.id}"]`).addEventListener("click", () => editProduct(product.id));
+  card.querySelector(`[data-add="${product.id}"]`).addEventListener("click", () => addToCart(product.id));
+
+  imgEl.src = await resolveProductImage(product);
+ }
+}
+
+async function setImageUrl(productId){
+ const product = products.find(p => p.id === productId);
+ if(!product) return;
+ const input = prompt("กรอกลิงก์รูปภาพ (https://...) หรือพาธรูป (เช่น images/p01.jpg):", product.imageUrl || "");
+ if(input === null) return;
+ const trimmed = input.trim();
+ if(trimmed && !isSafeImageSrc(trimmed)){
+  alert("กรุณากรอกลิงก์ที่ขึ้นต้นด้วย https://, http:// หรือพาธในโฟลเดอร์ images/");
+  return;
+ }
+ product.imageUrl = trimmed;
+ saveProducts();
+ if(trimmed){
+  await deleteImage(productId).catch(()=>{});
+ }
+ showProducts();
+}
+
+async function uploadImage(event, productId){
+ const file = event.target.files?.[0];
+ if(!file) return;
+ if(!file.type.startsWith("image/")){
+  alert("กรุณาเลือกไฟล์รูปภาพเท่านั้น");
+  event.target.value = "";
+  return;
+ }
+ if(file.size > 5 * 1024 * 1024){
+  alert("กรุณาเลือกรูปภาพขนาดไม่เกิน 5 MB");
+  event.target.value = "";
+  return;
+ }
+ try{
+  await saveImage(productId, file);
+  const product = products.find(p => p.id === productId);
+  if(product){
+   product.imageUrl = "";
+   saveProducts();
+  }
+  if(imageURLs[productId]) URL.revokeObjectURL(imageURLs[productId]);
+  imageURLs[productId] = URL.createObjectURL(file);
+  document.getElementById(`img-${productId}`).src = imageURLs[productId];
+  alert("บันทึกรูปภาพในเครื่องเรียบร้อยแล้ว");
+ }catch(error){
+  console.error(error);
+  alert("บันทึกรูปภาพไม่สำเร็จ กรุณาลองใหม่");
+ }
+ event.target.value = "";
+}
+
+async function removeImage(productId){
+ if(!confirm("ต้องการลบรูปภาพสินค้านี้หรือไม่?")) return;
+ try{
+  await deleteImage(productId);
+  if(imageURLs[productId]){
+   URL.revokeObjectURL(imageURLs[productId]);
+   delete imageURLs[productId];
+  }
+  const product = products.find(p => p.id === productId);
+  if(product){
+   product.imageUrl = "";
+   saveProducts();
+  }
+  const img = document.getElementById(`img-${productId}`);
+  if(img) img.src = placeholder;
+  alert("ลบรูปภาพเรียบร้อยแล้ว");
+ }catch(error){
+  console.error(error);
+  alert("ลบรูปภาพไม่สำเร็จ");
+ }
+}
+
+function editProduct(productId){
+ const product = products.find(p => p.id === productId);
+ if(!product) return;
+ const newName = prompt("แก้ไขชื่อสินค้า:", product.name);
+ if(newName === null) return;
+ if(!newName.trim()){
+  alert("กรุณากรอกชื่อสินค้า");
+  return;
+ }
+ const newPrice = prompt("แก้ไขราคา (บาท):", product.price);
+ if(newPrice === null) return;
+ const price = Number(newPrice);
+ if(!Number.isFinite(price) || price < 0){
+  alert("กรุณากรอกราคาเป็นตัวเลขตั้งแต่ 0 ขึ้นไป");
+  return;
+ }
+ product.name = newName.trim();
+ product.price = price;
+ saveProducts();
+ showProducts();
+}
+
+function getCart(){
+ try{
+  const cart = JSON.parse(localStorage.getItem("shopCart") || "[]");
+  return Array.isArray(cart) ? cart : [];
+ }catch(error){
+  return [];
+ }
+}
+
+function saveCart(cart){
+ localStorage.setItem("shopCart", JSON.stringify(cart));
+ updateCartCount();
+}
+
+function addToCart(productId){
+ const product = products.find(p => p.id === productId);
+ if(!product) return;
+ const cart = getCart();
+ const existing = cart.find(item => item.id === productId);
+ if(existing){
+  existing.qty++;
+  existing.name = product.name;
+  existing.price = product.price;
+ }else{
+  cart.push({id: product.id, name: product.name, price: product.price, qty: 1});
+ }
+ saveCart(cart);
+ alert("เพิ่มสินค้าลงตะกร้าเรียบร้อยแล้ว");
+}
+
+function showCart(){
+ const cart = getCart();
+ const tbody = document.getElementById("cart");
+ let total = 0;
+ if(!cart.length){
+  tbody.innerHTML = '<tr><td colspan="5" class="empty">ยังไม่มีสินค้าในตะกร้า</td></tr>';
+ }else{
+  tbody.innerHTML = cart.map((item, index) => {
+   const subtotal = item.price * item.qty;
+   total += subtotal;
+   return `<tr>
+    <td>${escapeHTML(item.name)}</td>
+    <td>${money(item.price)} บาท</td>
+    <td>
+     <button type="button" data-minus="${index}">−</button>
+     ${item.qty}
+     <button type="button" data-plus="${index}">+</button>
+    </td>
+    <td>${money(subtotal)} บาท</td>
+    <td><button type="button" class="delete" data-delete="${index}">ลบ</button></td>
+   </tr>`;
+  }).join("");
+  tbody.querySelectorAll("[data-minus]").forEach(btn => btn.addEventListener("click", () => changeQty(Number(btn.dataset.minus), -1)));
+  tbody.querySelectorAll("[data-plus]").forEach(btn => btn.addEventListener("click", () => changeQty(Number(btn.dataset.plus), 1)));
+  tbody.querySelectorAll("[data-delete]").forEach(btn => btn.addEventListener("click", () => removeItem(Number(btn.dataset.delete))));
+ }
+ document.getElementById("total").textContent = `รวม ${money(total)} บาท`;
+ updateCartCount();
+}
+
+function changeQty(index, change){
+ const cart = getCart();
+ if(!cart[index]) return;
+ cart[index].qty += change;
+ if(cart[index].qty <= 0) cart.splice(index, 1);
+ saveCart(cart);
+ showCart();
+}
+
+function removeItem(index){
+ const cart = getCart();
+ cart.splice(index, 1);
+ saveCart(cart);
+ showCart();
+}
+
+function updateCartCount(){
+ const count = getCart().reduce((sum, item) => sum + Number(item.qty || 0), 0);
+ document.getElementById("cartCount").textContent = count;
+}
+
+document.getElementById("orderForm").addEventListener("submit", async event => {
+ event.preventDefault();
+ const cart = getCart();
+ if(!cart.length){
+  alert("กรุณาเลือกสินค้าก่อนสั่งซื้อ");
+  return;
+ }
+ const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+ const order = {
+  number: "KT" + Date.now().toString().slice(-8),
+  date: new Date().toLocaleString("th-TH"),
+  name: document.getElementById("customerName").value.trim(),
+  phone: document.getElementById("customerPhone").value.trim(),
+  address: document.getElementById("customerAddress").value.trim(),
+  cart: cart.map(item => ({...item})),
+  total
+ };
+ try{
+  localStorage.setItem("lastReceipt", JSON.stringify(order));
+  localStorage.removeItem("shopCart");
+  updateCartCount();
+  await renderReceipt(order);
+  event.target.reset();
+  showPage("receiptPage");
+ }catch(error){
+  console.error(error);
+  alert("ไม่สามารถสร้างใบเสร็จได้ กรุณาลองใหม่");
+ }
+});
+
+async function renderReceipt(order){
+ document.getElementById("rNumber").textContent = order.number;
+ document.getElementById("rDate").textContent = order.date;
+ document.getElementById("rName").textContent = order.name;
+ document.getElementById("rPhone").textContent = order.phone;
+ document.getElementById("rAddress").textContent = order.address;
+ const rows = [];
+ for(const item of order.cart){
+  const product = products.find(p => p.id === item.id) || item;
+  const image = await resolveProductImage(product);
+  rows.push(`<tr>
+   <td><img src="${image}" alt="รูปสินค้า"></td>
+   <td>${escapeHTML(item.name)}</td>
+   <td>${money(item.price)} บาท</td>
+   <td>${item.qty}</td>
+   <td>${money(item.price * item.qty)} บาท</td>
+  </tr>`);
+ }
+ document.getElementById("rItems").innerHTML = rows.join("");
+ document.getElementById("rTotal").textContent = `ยอดรวมทั้งสิ้น ${money(order.total)} บาท`;
+}
+
+async function loadLastReceipt(){
+ try{
+  const order = JSON.parse(localStorage.getItem("lastReceipt") || "null");
+  if(order) await renderReceipt(order);
+  else{
+   document.getElementById("rItems").innerHTML = '<tr><td colspan="5">ยังไม่มีใบเสร็จ</td></tr>';
+   document.getElementById("rTotal").textContent = "ยอดรวม 0 บาท";
+  }
+ }catch(error){
+  console.error(error);
+  alert("ไม่สามารถเปิดใบเสร็จได้");
+ }
+}
+
+showProducts();
+updateCartCount();
+</script>
+</body>
+</html>
